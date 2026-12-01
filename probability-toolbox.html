@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Probability Toolbox</title>
+<script>document.documentElement.dataset.theme = (() => { try { return localStorage.getItem('prfs:theme') === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; } })();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap">
+<style>
+:root {
+  /* Layout: each session is a white sheet on graph paper; demos are framed like an instrument panel. */
+  --bg: #f4f6fa; --grid: #e3e8f1; --sheet: #ffffff; --ink: #172036; --ink-soft: #3b4660; --muted: #5a6680; --line: #d4dbe8;
+  --accent: #2147c4; --on-accent: #ffffff; --hi: #fff0a3;
+  --good: #12764a; --bad: #b3261e; --warn: #8a5800;
+  --hook: #d4470c; --real: #0b7285; --analogy: #6741d9; --activity: #2b8a3e; --teacher: #6b7280; --star: #d99a00;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0c1322; --grid: #172237; --sheet: #121b2e; --ink: #e6ebf5; --ink-soft: #c2cbe0; --muted: #98a4be; --line: #2a3752;
+  --accent: #8aa6ff; --on-accent: #0c1322; --hi: #4a4214; --good: #54c98f; --bad: #ff8a80; --warn: #f2b84b;
+  --hook: #ff8c5a; --real: #4fc3d0; --analogy: #a991ff; --activity: #6bd47e; --teacher: #a0a8b8; --star: #f5c542; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0c1322; --grid: #172237; --sheet: #121b2e; --ink: #e6ebf5; --ink-soft: #c2cbe0; --muted: #98a4be; --line: #2a3752;
+  --accent: #8aa6ff; --on-accent: #0c1322; --hi: #4a4214; --good: #54c98f; --bad: #ff8a80; --warn: #f2b84b;
+  --hook: #ff8c5a; --real: #4fc3d0; --analogy: #a991ff; --activity: #6bd47e; --teacher: #a0a8b8; --star: #f5c542; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; color: var(--ink); font: 18px/1.6 var(--font-body); background-color: var(--bg);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 26px 26px; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0 0 .6rem; }
+h1 { font-size: clamp(2rem, 4.5vw, 2.9rem); font-weight: 800; letter-spacing: -.01em; }
+h2 { font-size: 1.85rem; font-weight: 800; } h3 { font-size: 1.25rem; font-weight: 700; margin-top: 1.6rem; }
+p, li { max-width: 68ch; } a { color: var(--accent); }
+.wrap { max-width: 920px; margin: 0 auto; padding: 0 20px; }
+header.intro { padding-top: 2.4rem; padding-bottom: 1.2rem; }
+.howto { font-size: .92rem; color: var(--ink-soft); max-width: 68ch; } .howto summary { cursor: pointer; font-weight: 700; color: var(--accent); } .kicker { font-weight: 700; color: var(--accent); margin: 0 0 .4rem; } .lede { font-size: 1.12rem; color: var(--ink-soft); }
+.topbar { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+#session-nav { display: flex; gap: .45rem; overflow-x: auto; padding: .6rem 20px; max-width: 920px; margin: 0 auto; }
+.pill { white-space: nowrap; text-decoration: none; color: var(--ink-soft); border: 1px solid var(--line); background: var(--sheet); border-radius: 99px; padding: .3rem .85rem; font-size: .9rem; }
+.pill.active { background: var(--ink); color: var(--bg); border-color: var(--ink); } .pill-stars { color: var(--star); font-size: .8rem; margin-left: .3rem; }
+.session { display: none; background: var(--sheet); border: 1px solid var(--line); border-radius: 16px; padding: 2rem 2.2rem; margin: 1.4rem 0 3rem; box-shadow: 0 1px 0 var(--line), 0 12px 30px -18px rgb(20 30 60 / .25); }
+.session.active { display: block; } .session { scroll-margin-top: 4.5rem; }
+.eyebrow { font: 700 .74rem/1 var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 0 0 .55rem; }
+.block { margin: 1.8rem 0; }
+.hook { border-left: 6px solid var(--hook); padding: .1rem 0 .1rem 1.1rem; font-size: 1.16rem; } .hook .eyebrow { color: var(--hook); }
+.formula { background: var(--hi); color: var(--ink); padding: .5rem 1rem; border-radius: 6px; overflow-x: auto; margin: .8rem 0; }
+.analogy { background: color-mix(in srgb, var(--analogy) 7%, var(--sheet)); border: 1.5px dashed color-mix(in srgb, var(--analogy) 50%, transparent); border-radius: 12px; padding: 1rem 1.25rem; } .analogy .eyebrow { color: var(--analogy); }
+.real { border-top: 4px solid var(--real); background: color-mix(in srgb, var(--real) 6%, var(--sheet)); padding: 1rem 1.25rem; border-radius: 0 0 12px 12px; } .real .eyebrow { color: var(--real); }
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .8rem; margin-top: .8rem; }
+.figures div { border-left: 3px solid var(--real); padding-left: .7rem; font-size: .92rem; color: var(--ink-soft); }
+.figures b { display: block; font: 800 1.35rem/1.2 var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.play { border: 2px solid var(--accent); border-radius: 14px; padding: 1rem 1.2rem; } .play .eyebrow { color: var(--accent); }
+.controls { display: flex; flex-wrap: wrap; gap: .7rem 1.6rem; margin: .7rem 0; align-items: center; }
+.slider { display: grid; grid-template-columns: auto 160px 4.5rem; gap: .5rem; align-items: center; font-size: .95rem; }
+.slider output { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.slider input { accent-color: var(--accent); width: 100%; }
+.demo canvas { display: block; width: 100%; height: 330px; border-radius: 10px; background: var(--sheet); border: 1px solid var(--line); touch-action: none; }
+.readout { font-family: var(--font-mono); font-size: .95rem; color: var(--ink-soft); }
+.twin { display: grid; grid-template-columns: 1fr 1.6fr; gap: .8rem; } .twin > * { min-width: 0; }
+.table-wrap { overflow-x: auto; margin: .8rem 0; } table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; } th { color: var(--ink-soft); }
+.worked ol.steps { list-style: none; counter-reset: step; padding: 0; margin: .8rem 0 0 .9rem; }
+.worked ol.steps > li { counter-increment: step; position: relative; padding: 0 0 1rem 1.9rem; border-left: 2px solid var(--line); max-width: none; }
+.worked ol.steps > li::before { content: counter(step); position: absolute; left: -.95rem; top: 0; width: 1.8rem; height: 1.8rem; border-radius: 50%; display: grid; place-items: center;
+  background: var(--sheet); border: 2px solid var(--accent); color: var(--accent); font-weight: 700; font-size: .85rem; }
+.activity { border: 2px solid var(--activity); border-radius: 12px; padding: 1rem 1.25rem; } .activity .eyebrow { color: var(--activity); }
+.meta { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; font-size: .92rem; color: var(--ink-soft); margin: 0 0 .5rem; padding: 0; list-style: none; } .meta b { color: var(--ink); }
+.timer-row { display: flex; align-items: center; gap: 1rem; margin-top: .8rem; }
+.timer { font: 800 1.7rem var(--font-display); font-variant-numeric: tabular-nums; } .timer.done { color: var(--bad); animation: blink 1s steps(2) 6; }
+@keyframes blink { 50% { opacity: .25; } }
+.teacher { display: none; border: 2px dashed var(--teacher); border-radius: 12px; padding: 1rem 1.25rem; margin: 1.4rem 0;
+  background: repeating-linear-gradient(135deg, transparent 0 14px, color-mix(in srgb, var(--teacher) 7%, transparent) 14px 28px); }
+.teacher .eyebrow { color: var(--teacher); } body.teacher-on .teacher { display: block; }
+body.teacher-on .worked ol.steps > li[hidden] { display: list-item !important; opacity: .6; }
+.problems { margin-top: 2.4rem; border-top: 2px solid var(--ink); padding-top: 1.2rem; }
+.tally { color: var(--star); font-weight: 700; }
+.problem { border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.25rem; margin: 1rem 0; background: var(--sheet); }
+.p-head { display: flex; gap: .6rem; align-items: center; margin-bottom: .3rem; } .p-num { font-weight: 700; }
+.level { font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; padding: .12rem .55rem; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
+.p-stars { margin-left: auto; color: var(--star); letter-spacing: .12em; }
+.p-area { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .6rem; } .in-label { font-weight: 700; }
+.p-area .preview { flex-basis: 100%; font-size: .92rem; color: var(--muted); min-height: 1.5em; }
+input[type=text], textarea { font: 1.05rem var(--font-mono); padding: .5rem .7rem; border: 1.5px solid var(--line); border-radius: 8px; background: var(--sheet); color: var(--ink); width: min(100%, 24rem); }
+textarea { width: 100%; font-family: var(--font-body); }
+.mat { display: inline-grid; gap: .35rem; padding: .35rem .6rem; border-left: 2px solid var(--ink); border-right: 2px solid var(--ink); border-radius: 8px; }
+.mat input[type=text] { width: 4.6rem; text-align: center; }
+.options { list-style: none; padding: 0; margin: .5rem 0 0; width: 100%; }
+.options label { display: flex; gap: .6rem; align-items: flex-start; padding: .45rem .75rem; border: 1px solid var(--line); border-radius: 8px; margin: .35rem 0; cursor: pointer; }
+.options label:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); } .options input { margin-top: .4rem; accent-color: var(--accent); }
+.btn { font: 700 .95rem var(--font-body); padding: .5rem 1rem; border-radius: 8px; border: 1.5px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; text-decoration: none; display: inline-block; }
+.btn.primary { background: var(--accent); color: var(--on-accent); } .btn.quiet { border-color: var(--line); color: var(--ink-soft); }
+.btn:disabled { opacity: .45; cursor: default; } .btn:not(:disabled):hover { filter: brightness(1.08); }
+:is(input, textarea, button, a, select):focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; }
+.p-bar, .step-bar { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+.feedback { margin-top: .8rem; padding: .55rem .9rem; border-radius: 8px; font-weight: 600; } .feedback:empty { display: none; }
+.feedback.good { color: var(--good); background: color-mix(in srgb, var(--good) 11%, transparent); }
+.feedback.bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 9%, transparent); }
+.feedback.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.hint, .solution, .wrong { display: none; }
+.hint.shown { display: block; border-left: 4px solid var(--warn); padding: .35rem .9rem; margin: .7rem 0 0; background: color-mix(in srgb, var(--warn) 8%, transparent); border-radius: 0 8px 8px 0; }
+.solution.shown, body.teacher-on .solution { display: block; border-left: 4px solid var(--good); padding: .5rem 1rem; margin-top: .8rem; background: color-mix(in srgb, var(--good) 7%, transparent); border-radius: 0 8px 8px 0; }
+.session-foot { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 2.4rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.session-foot .btn:only-child { margin-left: auto; }
+.teacher-bar { position: fixed; right: 16px; bottom: 16px; z-index: 20; display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; max-width: calc(100% - 32px);
+  background: var(--ink); color: var(--bg); padding: .55rem .8rem; border-radius: 12px; font-size: .9rem; }
+.teacher-bar .btn { color: var(--bg); border-color: color-mix(in srgb, var(--bg) 45%, transparent); padding: .3rem .7rem; font-size: .85rem; }
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+footer { color: var(--muted); font-size: .9rem; padding: 0 20px 3rem; }
+@media (max-width: 640px) { body { font-size: 17px; } .session { padding: 1.2rem 1rem; border-radius: 12px; } .demo canvas { height: 270px; }
+  .slider { grid-template-columns: 1fr 4rem; } .slider input { grid-column: 1 / -1; grid-row: 2; } .twin { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media print { .topbar, .p-bar, .p-area, .step-bar, .play, .teacher-bar, .session-foot, .timer-row { display: none !important; }
+  body { background: #fff; } .session { display: block !important; box-shadow: none; break-before: page; } .worked ol.steps > li[hidden] { display: list-item !important; } }
+/* Toolbox: calculators built on the lesson engine's look */
+:root { --ec: #0b7f72; }
+:root[data-theme="dark"] { --ec: #40d3bd; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ec: #40d3bd; } }
+.tool { border: 2px solid var(--ec); border-radius: 14px; padding: 1rem 1.2rem; background: color-mix(in srgb, var(--ec) 5%, var(--sheet)); }
+.tool .eyebrow { color: var(--ec); }
+.tool .eyebrow::before { content: "🧮 "; content: "🧮 " / ""; }
+.teacher .eyebrow::before { content: "🧑‍🏫 "; content: "🧑‍🏫 " / ""; }
+.howto-tool { color: var(--ink-soft); margin: .2rem 0 1rem; }
+.presets { gap: .5rem .6rem; }
+.presets .btn { font-size: .92rem; }
+.fields { display: flex; flex-wrap: wrap; gap: .7rem 1.3rem; align-items: center; margin: .5rem 0 .9rem; }
+.field { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .45rem; font-weight: 700; color: var(--ink-soft); }
+.field .and { font-weight: 400; }
+.field input[type="text"], .field select, .pmf-table input {
+  font: 1rem var(--font-mono); padding: .45rem .6rem; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); min-height: 44px; }
+.field select { font-family: var(--font-body); font-weight: 700; }
+.field input:focus-visible, .field select:focus-visible, .pmf-table input:focus-visible { outline: 3px solid var(--star); outline-offset: 1px; }
+.field input.bad, .pmf-table input.bad { border-color: var(--bad); }
+.field.check { font-weight: 400; }
+.field.check input { width: 22px; height: 22px; accent-color: var(--accent); }
+.field input:disabled { opacity: .6; }
+.result { display: grid; gap: .35rem; padding: .9rem 1.1rem; border-radius: 14px; background: color-mix(in srgb, var(--accent) 10%, var(--sheet)); border: 1px solid var(--line); margin: .4rem 0 .9rem; }
+.result .big { font-family: var(--font-display); font-size: 1.6rem; line-height: 1.2; color: var(--ink); }
+.result .big.warn { font: 700 1.05rem var(--font-body); color: var(--bad); }
+.result .sub { font-family: var(--font-mono); color: var(--ink-soft); font-size: .95rem; }
+.result .words { color: var(--ink-soft); }
+.result .words::before { content: "💬 "; content: "💬 " / ""; }
+.table-wrap .pmf-table, .pmf-table { width: auto; min-width: 0; border-collapse: collapse; margin: .3rem 0 .6rem; }
+.pmf-table th { text-align: left; color: var(--muted); font-weight: 700; padding: .2rem .4rem; }
+.pmf-table td { padding: .2rem .35rem; }
+.pmf-table input { width: 7.5rem; }
+.pmf-table .btn { min-height: 40px; padding: .3rem .7rem; }
+.cdf-list { font-family: var(--font-mono); color: var(--ink-soft); font-size: .92rem; }
+</style>
+</head>
+<body>
+<header class="intro wrap">
+  <p class="kicker">PRFS · Module 1 tools</p>
+  <h1>Probability toolbox</h1>
+  <p class="lede">Three calculators for Module 1. Tap an example to start, or type your own numbers: fractions such as 1/6 work too. Everything is worked out in your browser, and the charts update as you type.</p>
+</header>
+<div class="topbar"><nav id="session-nav" aria-label="Tools"></nav></div>
+<main class="wrap">
+
+<section class="session" data-title="Binomial calculator">
+  <h2>Tool 1 · Binomial calculator</h2>
+  <p class="howto-tool">Use it to count successes in \(n\) independent tries, each a success with the same chance \(p\): bit errors in a packet, working cores on a chip, sixes in 10 rolls.</p>
+  <div class="block tool"><p class="eyebrow">Calculator · b(x; n, p)</p><div class="demo" data-demo="binomtool"></div></div>
+  <div class="teacher"><p class="eyebrow">Teacher guide · binomial calculator</p>
+    <ul>
+      <li><b>In class:</b> project it after the Session 3 worked example and let benches call out \(n\), \(p\) and a range to check their hand answers.</li>
+      <li><b>Ask:</b> "Change \(p\) from 0.5 to 0.1. Why does the hill slide left and turn lopsided?" "Keep \(np\) fixed and raise \(n\): what shape appears?" (The Poisson shape of Session 4.)</li>
+      <li><b>Careful:</b> the calculator gives numbers, not method. In tests, students still write \(\binom nx p^x q^{n-x}\).</li>
+    </ul>
+  </div>
+</section>
+
+<section class="session" data-title="Poisson calculator">
+  <h2>Tool 2 · Poisson calculator</h2>
+  <p class="howto-tool">Use it for counts of rare events in a fixed time or space, with average \(\mu\): packets per millisecond, calls per minute, typos per page. Tick the box to build \(\mu\) from \(n\) and \(p\) and compare with the exact binomial.</p>
+  <div class="block tool"><p class="eyebrow">Calculator · p(x; μ)</p><div class="demo" data-demo="poistool"></div></div>
+  <div class="teacher"><p class="eyebrow">Teacher guide · Poisson calculator</p>
+    <ul>
+      <li><b>In class:</b> use the cell-tower example to show the Poisson approximation: with \(n=500\) and \(p=0.004\) the two answers differ only in the fourth decimal place.</li>
+      <li><b>Ask:</b> "Try \(n=20,\ p=0.3\). Is the approximation still good?" (No: \(p\) is not small, and the difference shows.)</li>
+      <li><b>Buffer sizing:</b> choose "P(X ≥ a)" and raise \(a\) until the answer drops below 0.01, as in the router demo of Session 4.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="session" data-title="Mean and variance">
+  <h2>Tool 3 · Mean and variance of any pmf</h2>
+  <p class="howto-tool">Type the values \(x\) and their probabilities \(p(x)\). The tool checks that they form a pmf, then finds \(E(X)\), \(E(X^2)\), \(V(X)\), \(\sigma\) and the cdf. Add \(Y=aX+b\) to rescale, for example \(I=10X\) mA for a display that draws 10 mA per segment.</p>
+  <div class="block tool"><p class="eyebrow">Calculator · E(X), V(X) and F(x)</p><div class="demo" data-demo="pmftool"></div></div>
+  <div class="teacher"><p class="eyebrow">Teacher guide · mean and variance</p>
+    <ul>
+      <li><b>In class:</b> after Session 2, let students enter their own bench data from an activity and compare \(E(X)\) with the average they found by hand.</li>
+      <li><b>Ask:</b> "Set \(a=-1\). What happens to the mean, and to \(\sigma\)?" (The mean flips sign; \(\sigma\) stays, because \(V(aX+b)=a^2V(X)\).)</li>
+      <li><b>Error message on purpose:</b> enter probabilities that add to 0.9 and let the class find the missing 0.1.</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+<footer class="wrap">PRFS course tools · Results are worked out exactly in your browser.</footer>
+<script>window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' }, options: { enableMenu: false } };</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<script>
+const LF = (() => { const t = [0]; for (let i = 1; i <= 6000; i++) t.push(t[i - 1] + Math.log(i)); return t; })();        // ln k!
+const num = s => { try { const v = MathCheck.value(String(s).trim()); return typeof v === 'number' && isFinite(v) ? v : NaN; } catch (e) { return NaN; } };
+const binPmf = (x, n, p) => {
+  if (x < 0 || x > n) return 0;
+  if (p <= 0) return x === 0 ? 1 : 0;
+  if (p >= 1) return x === n ? 1 : 0;
+  return Math.exp(LF[n] - LF[x] - LF[n - x] + x * Math.log(p) + (n - x) * Math.log1p(-p));
+};
+const poiPmf = (x, m) => (x < 0 ? 0 : m === 0 ? (x === 0 ? 1 : 0) : Math.exp(x * Math.log(m) - m - LF[x]));
+const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+const fmtP = v => {                                         // a probability, readable for students
+  if (v <= 0) return '0';
+  if (v >= 1) return '1';
+  if (v < 1e-4) { const [m, e] = v.toExponential(2).split('e'); return `${m} × 10${[...String(+e)].map(c => SUP[c]).join('')}`; }
+  return String(+v.toFixed(6));
+};
+const fmtN = v => String(+(+v).toFixed(4)).replace('-', '−');
+const words = P => (P >= 0.9995 ? 'This is almost certain.' : P <= 0 ? 'This cannot happen.' : P >= 0.001
+  ? `If you repeated it 1000 times, about ${Math.round(1000 * P)} would land here.` : `That is about 1 chance in ${Math.round(1 / P).toLocaleString('en-IN')}.`);
+const bar = (P, x, h, w, color) => {
+  if (!(h > 0)) return;
+  const g = P.ctx, X = P.X(x) - w / 2, Y = P.Y(h), H = P.Y(0) - Y, r = Math.min(w / 2, 4);
+  g.fillStyle = color; g.beginPath();
+  if (g.roundRect) g.roundRect(X, Y, w, H, [r, r, 0, 0]); else g.rect(X, Y, w, H);
+  g.fill();
+};
+/* Bar-chart axes: y grid and labels at the far left, a label under each bar position in xs. Returns the view to use. */
+function barView(P, x0, x1, top) {                         // leaves about 46 px on the left for the y labels
+  const span = x1 - x0 + 2, left = 46 * span / Math.max(120, P.w - 46);
+  Object.assign(P.view, { xmin: x0 - 1 - left, xmax: x1 + 1, ymin: -top * 0.13, ymax: top * 1.2 });
+}
+function barAxes(P, xs, ylab, xlab) {
+  const g = P.ctx, v = P.view, r = (v.ymax - Math.max(0, v.ymin)) / 6, m = 10 ** Math.floor(Math.log10(r)), f = r / m;
+  const sy = (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * m, font = css('--font-body') || 'sans-serif';
+  g.lineWidth = 1; g.font = `12px ${font}`; g.fillStyle = css('--muted'); g.textAlign = 'left'; g.textBaseline = 'middle';
+  for (let k = 1; k * sy <= v.ymax + 1e-9; k++) {
+    const py = P.Y(k * sy);
+    g.strokeStyle = css('--grid'); g.beginPath(); g.moveTo(0, py); g.lineTo(P.w, py); g.stroke();
+    if (py > 32) g.fillText(String(+(k * sy).toFixed(8)), 6, py);
+  }
+  P.seg(v.xmin, 0, v.xmax, 0, css('--ink-soft'), 1.5);
+  const every = Math.max(1, Math.ceil(xs.length / Math.max(1, P.w / 30)));
+  g.font = `12px ${font}`; g.fillStyle = css('--muted'); g.textAlign = 'center'; g.textBaseline = 'top';
+  xs.forEach((x, i) => { if (i % every === 0) g.fillText(fmtN(x), P.X(x), P.Y(0) + 5); });
+  g.fillStyle = css('--ink'); g.font = `italic 15px ${font}`; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(ylab, 8, 6);
+  g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText(xlab, P.w - 6, P.Y(0) - 4);
+}
+function textField(parent, label, value, width, onInput) {
+  const L = el('label', 'field', `<span>${label}</span>`), i = el('input');
+  i.type = 'text'; i.inputMode = 'decimal'; i.value = value; i.style.width = width; i.spellcheck = false; i.autocomplete = 'off';
+  i.addEventListener('input', onInput); L.append(i); parent.append(L); return i;
+}
+/* "Find P(X = a)", "P(X ≤ a)", "P(X ≥ a)" or "P(a ≤ X ≤ b)" */
+function rangeUI(parent, onChange) {
+  const L = el('div', 'field'), sel = el('select'), aL = el('span', 'and', 'a ='), a = el('input'), bL = el('span', 'and', 'b ='), b = el('input');
+  [['eq', 'P(X = a)'], ['le', 'P(X ≤ a)'], ['ge', 'P(X ≥ a)'], ['bt', 'P(a ≤ X ≤ b)']].forEach(([v, t]) => { const o = el('option', null, t); o.value = v; sel.append(o); });
+  sel.setAttribute('aria-label', 'which probability');
+  [a, b].forEach((i, k) => { i.type = 'text'; i.inputMode = 'numeric'; i.style.width = '4.6rem'; i.setAttribute('aria-label', k ? 'b' : 'a'); i.addEventListener('input', onChange); });
+  L.append(el('span', null, 'find'), sel, aL, a, bL, b); parent.append(L);
+  const sync = () => { b.hidden = bL.hidden = sel.value !== 'bt'; };
+  sel.addEventListener('change', () => { sync(); onChange(); });
+  return {
+    set(kind, x, y) { sel.value = kind; a.value = x; b.value = y == null ? '' : y; sync(); },
+    read() {                                               // -> { lo, hi, text } or { error }
+      const A = num(a.value), B = num(b.value), k = sel.value, whole = v => Number.isInteger(v) && v >= 0;
+      a.classList.toggle('bad', !whole(A)); b.classList.toggle('bad', k === 'bt' && !(whole(B) && B >= A));
+      if (!whole(A)) return { error: 'Type a whole number 0, 1, 2, … for a.' };
+      if (k === 'bt' && !(whole(B) && B >= A)) return { error: 'For "between", b must be a whole number at least as big as a.' };
+      return k === 'eq' ? { lo: A, hi: A, text: `P(X = ${A})` } : k === 'le' ? { lo: 0, hi: A, text: `P(X ≤ ${A})` }
+        : k === 'ge' ? { lo: A, hi: Infinity, text: `P(X ≥ ${A})` } : { lo: A, hi: B, text: `P(${A} ≤ X ≤ ${B})` };
+    },
+  };
+}
+
+window.DEMOS = {
+  binomtool(box) {
+    const pre = el('div', 'controls presets'), fields = el('div', 'fields'), res = el('div', 'result'), cv = el('canvas');
+    box.append(pre, fields, res, cv);
+    const nI = textField(fields, 'n (tries) =', '8', '5.5rem', calc), pI = textField(fields, 'p (chance of success) =', '0.01', '6.5rem', calc);
+    const R = rangeUI(fields, calc), P = Plot(cv, { xmin: -1, xmax: 10, ymin: 0, ymax: 1 });
+    [['📶 Bit errors in a byte', 8, '0.01', 'ge', 1], ['🧠 Working cores on a chip', 8, '0.9', 'bt', 6, 7], ['🎲 Sixes in 10 rolls', 10, '1/6', 'ge', 2],
+      ['📝 Guessing 10 MCQs', 10, '1/4', 'ge', 5], ['🪙 Heads in 6 tosses', 6, '1/2', 'eq', 3]].forEach(([name, n, p, kind, a, b]) => {
+      const bt = el('button', 'btn quiet', name);
+      bt.onclick = () => { nI.value = n; pI.value = p; R.set(kind, a, b); calc(); };
+      pre.append(bt);
+    });
+    let last = null;
+    function calc() {
+      const n = num(nI.value), p = num(pI.value), nOk = Number.isInteger(n) && n >= 1 && n <= 5000, pOk = p >= 0 && p <= 1, r = R.read();
+      nI.classList.toggle('bad', !nOk); pI.classList.toggle('bad', !pOk);
+      const err = !nOk ? 'n must be a whole number from 1 to 5000.' : !pOk ? 'p must be between 0 and 1, for example 0.25 or 1/4.' : r.error || (r.lo > n ? `a can't be more than n = ${n}.` : '');
+      if (err) { res.innerHTML = `<b class="big warn">${err}</b>`; last = null; draw(); return; }
+      let S = 0;
+      for (let x = r.lo; x <= Math.min(n, r.hi); x++) S += binPmf(x, n, p);
+      S = Math.min(1, Math.max(0, S));
+      const v = n * p * (1 - p);
+      res.innerHTML = `<b class="big">${r.text} = ${fmtP(S)}</b><span class="sub">mean np = ${fmtN(n * p)} · variance npq = ${fmtN(v)} · σ = ${fmtN(Math.sqrt(v))}</span><span class="words">${words(S)}</span>`;
+      last = { n, p, lo: r.lo, hi: r.hi }; draw();
+    }
+    function draw() {
+      P.clear();
+      if (!last) return;
+      const { n, p, lo, hi } = last, m = n * p, s = Math.sqrt(n * p * (1 - p));
+      let x0 = Math.max(0, Math.floor(m - 4.5 * s) - 1), x1 = Math.min(n, Math.ceil(m + 4.5 * s) + 1);
+      if (x1 - x0 < 10) { x1 = Math.min(n, x0 + 10); x0 = Math.max(0, x1 - 10); }
+      const ys = [];
+      for (let x = x0; x <= x1; x++) ys.push(binPmf(x, n, p));
+      const top = Math.max(...ys) || 1, xs = ys.map((_, i) => x0 + i);
+      barView(P, x0, x1, top); barAxes(P, xs, 'b(x; n, p)', 'x');
+      const w = Math.max(2, Math.min(26, (P.X(x0 + 1) - P.X(x0)) * 0.7));
+      ys.forEach((y, i) => bar(P, x0 + i, y, w, x0 + i >= lo && x0 + i <= hi ? css('--accent') : css('--line')));
+    }
+    R.set('ge', 1); P.watch(draw); calc();
+  },
+
+  poistool(box) {
+    const pre = el('div', 'controls presets'), fields = el('div', 'fields'), cmpRow = el('div', 'fields'), res = el('div', 'result'), cv = el('canvas');
+    box.append(pre, fields, cmpRow, res, cv);
+    const muI = textField(fields, 'μ (average count) =', '3', '6rem', calc), R = rangeUI(fields, calc);
+    const cmpL = el('label', 'field check', '<input type="checkbox"> <span>work out μ = np from</span>'), cmp = cmpL.querySelector('input');
+    cmpRow.append(cmpL);
+    const nI = textField(cmpRow, 'n =', '500', '5.5rem', calc), pI = textField(cmpRow, 'p =', '0.004', '6rem', calc);
+    cmp.addEventListener('change', calc);
+    const P = Plot(cv, { xmin: -1, xmax: 12, ymin: 0, ymax: 0.3 });
+    [['📦 Router packets per ms', { mu: '3', kind: 'ge', a: 6 }], ['☎️ Calls at a cell tower', { cmp: true, n: '500', p: '0.004', kind: 'ge', a: 5 }],
+      ['💡 Photons in a "1" slot', { mu: '2', kind: 'eq', a: 0 }], ['🛣️ Potholes on 5 km', { mu: '4', kind: 'le', a: 2 }], ['📄 Typos on a page', { mu: '0.5', kind: 'eq', a: 0 }]].forEach(([name, d]) => {
+      const bt = el('button', 'btn quiet', name);
+      bt.onclick = () => { cmp.checked = !!d.cmp; if (d.mu) muI.value = d.mu; if (d.n) { nI.value = d.n; pI.value = d.p; } R.set(d.kind, d.a, d.b); calc(); };
+      pre.append(bt);
+    });
+    let last = null;
+    function calc() {
+      const useNP = cmp.checked, n = num(nI.value), p = num(pI.value), nOk = Number.isInteger(n) && n >= 1 && n <= 5000, pOk = p >= 0 && p <= 1;
+      nI.disabled = pI.disabled = !useNP; muI.disabled = useNP;
+      nI.classList.toggle('bad', useNP && !nOk); pI.classList.toggle('bad', useNP && !pOk);
+      if (useNP && nOk && pOk) muI.value = String(+(n * p).toFixed(6));
+      const mu = num(muI.value), muOk = mu > 0 && mu <= 1000, r = R.read();
+      muI.classList.toggle('bad', !useNP && !muOk);
+      const err = useNP && !nOk ? 'n must be a whole number from 1 to 5000.' : useNP && !pOk ? 'p must be between 0 and 1.' : !muOk ? 'μ must be a number above 0 (and at most 1000), for example 3 or 2.5.' : r.error || '';
+      if (err) { res.innerHTML = `<b class="big warn">${err}</b>`; last = null; draw(); return; }
+      const F = t => { let s = 0; for (let x = 0; x <= t; x++) s += poiPmf(x, mu); return s; };
+      const S = Math.min(1, Math.max(0, r.hi === Infinity ? 1 - F(r.lo - 1) : F(r.hi) - F(r.lo - 1)));
+      let extra = '';
+      if (useNP) {
+        let B = 0;
+        for (let x = r.lo; x <= Math.min(n, r.hi); x++) B += binPmf(x, n, p);
+        extra = `<span class="sub">exact binomial b(x; ${n}, ${fmtN(p)}): ${fmtP(Math.min(1, B))} · difference ${fmtP(Math.abs(S - B)) === '0' ? '0' : (S - B >= 0 ? '+' : '−') + fmtP(Math.abs(S - B))}</span>`;
+      }
+      res.innerHTML = `<b class="big">${r.text} = ${fmtP(S)}</b><span class="sub">mean = variance = μ = ${fmtN(mu)} · σ = √μ = ${fmtN(Math.sqrt(mu))}</span>${extra}<span class="words">${words(S)}</span>`;
+      last = { mu, lo: r.lo, hi: r.hi, n: useNP ? n : 0, p }; draw();
+    }
+    function draw() {
+      P.clear();
+      if (!last) return;
+      const { mu, lo, hi, n, p } = last, x0 = Math.max(0, Math.floor(mu - 4.5 * Math.sqrt(mu)) - 1), x1 = Math.ceil(mu + 4.5 * Math.sqrt(mu)) + 2;
+      const ys = [];
+      for (let x = x0; x <= x1; x++) ys.push(poiPmf(x, mu));
+      const top = Math.max(...ys) || 1, xs = ys.map((_, i) => x0 + i);
+      barView(P, x0, x1, top * 1.05); barAxes(P, xs, 'p(x; μ)', 'x');
+      const w = Math.max(2, Math.min(26, (P.X(x0 + 1) - P.X(x0)) * 0.7));
+      ys.forEach((y, i) => bar(P, x0 + i, y, w, x0 + i >= lo && x0 + i <= hi ? css('--accent') : css('--line')));
+      if (n) for (let x = x0; x <= x1; x++) P.dot(x, binPmf(x, n, p), css('--star'), 4.5);
+    }
+    R.set('ge', 6); P.watch(draw); calc();
+  },
+
+  pmftool(box) {
+    const pre = el('div', 'controls presets'), wrap = el('div', 'table-wrap'), tools = el('div', 'controls'), lin = el('div', 'fields'), res = el('div', 'result'),
+      twin = el('div', 'twin'), cP = el('canvas'), cF = el('canvas'), cdf = el('p', 'cdf-list');
+    twin.append(cP, cF); box.append(pre, wrap, tools, lin, res, twin, cdf);
+    let rows = [];
+    const add = el('button', 'btn quiet', '＋ Add a row');
+    add.onclick = () => { if (rows.length < 15) { rows.push(['', '']); build(); wrap.querySelector('tr:last-child input').focus(); } };
+    tools.append(add);
+    lin.append(el('span', 'field', '<span>rescale: Y = a·X + b with</span>'));
+    const aI = textField(lin, 'a =', '1', '5rem', calc), bI = textField(lin, 'b =', '0', '5rem', calc);
+    const PP = Plot(cP, { xmin: 0, xmax: 10, ymin: 0, ymax: 1 }), PF = Plot(cF, { xmin: 0, xmax: 10, ymin: 0, ymax: 1.12 });
+    const PRESETS = [
+      ['🔢 Seven-segment count', [[2, '0.1'], [3, '0.1'], [4, '0.1'], [5, '0.3'], [6, '0.3'], [7, '0.1']], 10, 0],
+      ['📡 Unipolar line code', [[0, '1/2'], [5, '1/2']], 1, 0],
+      ['🔋 IoT packets per minute', [[0, '0.4'], [1, '0.3'], [2, '0.2'], [3, '0.1']], 50, 0],
+      ['🎲 One fair die', [1, 2, 3, 4, 5, 6].map(x => [x, '1/6']), 1, 0],
+      ['👕 Fest T-shirt sizes', [[36, '0.10'], [38, '0.25'], [40, '0.35'], [42, '0.20'], [44, '0.10']], 1, 0],
+    ];
+    PRESETS.forEach(([name, r, a, b]) => {
+      const bt = el('button', 'btn quiet', name);
+      bt.onclick = () => { rows = r.map(([x, p]) => [String(x), p]); aI.value = a; bI.value = b; build(); };
+      pre.append(bt);
+    });
+    function build() {
+      wrap.innerHTML = '<table class="pmf-table"><thead><tr><th>x</th><th>p(x)</th><th></th></tr></thead><tbody></tbody></table>';
+      const tb = wrap.querySelector('tbody');
+      rows.forEach((r, i) => {
+        const tr = el('tr'), mk = (k, label) => { const td = el('td'), inp = el('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.value = r[k]; inp.spellcheck = false;
+          inp.setAttribute('aria-label', `${label}, row ${i + 1}`); inp.addEventListener('input', () => { rows[i][k] = inp.value; calc(); }); td.append(inp); return td; };
+        const del = el('td'), x = el('button', 'btn quiet', '✕');
+        x.setAttribute('aria-label', `remove row ${i + 1}`); x.onclick = () => { rows.splice(i, 1); build(); };
+        del.append(x); tr.append(mk(0, 'x'), mk(1, 'p(x)'), del); tb.append(tr);
+      });
+      calc();
+    }
+    let last = null;
+    function calc() {
+      const xs = rows.map(r => num(r[0])), ps = rows.map(r => num(r[1])), a = num(aI.value), b = num(bI.value);
+      wrap.querySelectorAll('tbody tr').forEach((tr, i) => { const [ix, ip] = tr.querySelectorAll('input'); ix.classList.toggle('bad', !isFinite(xs[i])); ip.classList.toggle('bad', !(ps[i] >= 0 && ps[i] <= 1)); });
+      aI.classList.toggle('bad', !isFinite(a)); bI.classList.toggle('bad', !isFinite(b));
+      const sum = ps.reduce((s, p) => s + p, 0), dup = new Set(xs).size !== xs.length;
+      const err = !rows.length ? 'Add some rows, or tap an example above.' : xs.some(v => !isFinite(v)) ? 'Every x must be a number.'
+        : ps.some(p => !(p >= 0 && p <= 1)) ? 'Every p(x) must be a number from 0 to 1, for example 0.25 or 1/4.' : dup ? 'Each value x should appear only once: add their probabilities together.'
+        : Math.abs(sum - 1) > 1e-9 ? `These probabilities add up to ${fmtN(sum)}, not 1, so this is not a pmf yet. ${sum < 1 ? `${fmtN(1 - sum)} is missing.` : `There is ${fmtN(sum - 1)} too much.`}`
+        : !isFinite(a) || !isFinite(b) ? 'a and b must be numbers.' : '';
+      if (err) { res.innerHTML = `<b class="big warn">${err}</b>`; cdf.textContent = ''; last = null; draw(); return; }
+      const order = xs.map((x, i) => [x, ps[i]]).sort((u, v) => u[0] - v[0]);
+      const E = order.reduce((s, [x, p]) => s + x * p, 0), E2 = order.reduce((s, [x, p]) => s + x * x * p, 0), V = Math.max(0, E2 - E * E);
+      const scaled = a !== 1 || b !== 0 ? `<span class="sub">Y = ${a === 1 ? '' : a === -1 ? '−' : fmtN(a)}X${b ? (b < 0 ? ' − ' : ' + ') + fmtN(Math.abs(b)) : ''}: E(Y) = ${fmtN(a * E + b)} · V(Y) = a²V(X) = ${fmtN(a * a * V)} · σ(Y) = ${fmtN(Math.abs(a) * Math.sqrt(V))}</span>` : '';
+      res.innerHTML = `<b class="big">E(X) = ${fmtN(E)} · σ = ${fmtN(Math.sqrt(V))}</b><span class="sub">✓ a pmf: the probabilities add up to 1 · E(X²) = ${fmtN(E2)} · V(X) = E(X²) − [E(X)]² = ${fmtN(V)}</span>${scaled}` +
+        `<span class="words">The long-run average is ${fmtN(E)}, and a typical value lands about ${fmtN(Math.sqrt(V))} away from it.</span>`;
+      let F = 0;
+      cdf.textContent = 'cdf: ' + order.map(([x, p]) => { F += p; return `F(${fmtN(x)}) = ${fmtN(Math.min(1, F))}`; }).join(' · ');
+      last = { order, E }; draw();
+    }
+    function draw() {
+      PP.clear(); PF.clear();
+      if (!last) return;
+      const { order, E } = last, lo = order[0][0], hi = order[order.length - 1][0], pad = Math.max(1, (hi - lo) * 0.12), top = Math.max(...order.map(o => o[1])) * 1.25 || 1;
+      const gap = Math.min(...order.slice(1).map((o, i) => o[0] - order[i][0]), hi - lo || 1);
+      barView(PP, lo, hi, top / 1.2); PP.view.xmin = lo - (lo - PP.view.xmin) * Math.max(1, gap); PP.view.xmax = hi + Math.max(1, gap);
+      Object.assign(PF.view, { xmin: lo - pad, xmax: hi + pad * 1.6, ymin: -0.1, ymax: 1.12 });
+      barAxes(PP, order.map(o => o[0]), 'p(x)', 'x');
+      const w = Math.max(4, Math.min(26, (PP.X(lo + gap) - PP.X(lo)) * 0.6));
+      order.forEach(([x, p]) => bar(PP, x, p, w, css('--accent')));
+      PP.seg(E, 0, E, top * 0.92, css('--star'), 2, [6, 4]).label('E(X)', E, top * 0.96, css('--star'), 'center', 12);
+      PF.axes({ x: 'x', y: 'F(x)' });
+      let level = 0, prev = lo - pad;
+      order.forEach(([x, p]) => { PF.seg(prev, level, x, level, css('--accent'), 3); level += p; PF.dot(x, level, css('--accent'), 5); prev = x; });
+      PF.seg(prev, level, hi + pad * 1.6, level, css('--accent'), 3);
+    }
+    rows = PRESETS[0][1].map(([x, p]) => [String(x), p]); aI.value = 10; build();
+    PP.watch(draw); PF.watch(draw);
+  },
+};
+</script>
+<script>
+/* ===== MathCheck: safe checker for typed math answers (no eval, works offline) ===== */
+const MathCheck = (() => {
+  const fact = n => { if (n < 0 || n % 1 || n > 170) return NaN; let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; };
+  const FN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, sec: x => 1 / Math.cos(x), cosec: x => 1 / Math.sin(x),
+    csc: x => 1 / Math.sin(x), cot: x => 1 / Math.tan(x), asin: Math.asin, acos: Math.acos, atan: Math.atan,
+    arcsin: Math.asin, arccos: Math.acos, arctan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
+    exp: Math.exp, ln: Math.log, log: Math.log /* log = ln, as in most engineering-maths texts */, log10: Math.log10,
+    sqrt: Math.sqrt, cbrt: Math.cbrt, abs: Math.abs,
+    nCr: (n, r) => fact(n) / (fact(r) * fact(n - r)), nPr: (n, r) => fact(n) / fact(n - r) };
+  const CONST = { pi: Math.PI, e: Math.E };
+  const GREEK = 'alpha beta gamma delta epsilon theta lambda mu rho sigma tau phi omega'.split(' ');
+  const TEXFN = 'sin cos tan sec csc cot sinh cosh tanh ln log exp arcsin arccos arctan'.split(' ');
+  const UNI = { '−': '-', '–': '-', '×': '*', '·': '*', '⋅': '*', '÷': '/', 'π': 'pi', '√': 'sqrt', '²': '^2', '³': '^3',
+    'θ': 'theta', 'λ': 'lambda', 'α': 'alpha', 'β': 'beta', 'ω': 'omega', 'μ': 'mu', 'σ': 'sigma', 'φ': 'phi' };
+  let T, p, V;   // tokens, position, allowed variable names
+
+  function tokenize(src, vars) {
+    const s = String(src).replace(/[−–×·⋅÷π√²³θλαβωμσφ]/g, c => UNI[c]).replace(/\*\*/g, '^');
+    const names = [...Object.keys(FN), ...Object.keys(CONST), ...GREEK, ...vars].sort((a, b) => b.length - a.length);
+    const out = []; let sp = false;
+    for (let i = 0; i < s.length;) {
+      const c = s[i], rest = s.slice(i);
+      if (/\s/.test(c)) { i++; sp = true; continue; }
+      const num = rest.match(/^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i);
+      let tok;
+      if (num) tok = { t: 'num', v: parseFloat(num[0]), len: num[0].length };
+      else if (/[a-z]/i.test(c)) {
+        const low = rest.toLowerCase();
+        const nm = names.find(n => rest.startsWith(n)) || [...Object.keys(FN), 'pi'].find(n => low.startsWith(n.toLowerCase())) || c;
+        tok = { t: nm in FN ? 'fn' : 'name', v: nm, len: nm.length };
+      } else {
+        const b = { '[': '(', '{': '(', ']': ')', '}': ')' }[c] || c;
+        if (!'+-*/^(),|!'.includes(b)) throw Error(`I can't read the symbol "${c}".`);
+        tok = { t: b, len: 1 };
+      }
+      tok.sp = sp; sp = false; out.push(tok); i += tok.len;
+    }
+    return out;
+  }
+  const is = (...k) => T[p] && k.includes(T[p].t);
+  const expect = k => { if (!is(k)) throw Error(k === ')' ? 'A bracket is missing: add ")".' : `Expected "${k}".`); p++; };
+  function expr() { let n = term(); while (is('+', '-')) { const op = T[p++].t; n = [op, n, term()]; } return n; }
+  function term() {               // explicit * and /, plus implicit multiplication: 2x, 3(x+1), x sin x
+    let n = unary();
+    for (;;) {
+      if (is('*', '/')) { const op = T[p++].t; n = [op, n, unary()]; }
+      else if (is('num', 'name', 'fn', '(')) n = ['*', n, power()];
+      else return n;
+    }
+  }
+  function unary() { if (is('-')) { p++; return ['neg', unary()]; } if (is('+')) { p++; return unary(); } return power(); }
+  function power() {
+    const base = postfix();
+    if (!is('^')) return base;
+    p++;
+    // e^2x is read as e^(2x), the way students write it by hand. Other bases follow normal precedence.
+    if (base[0] === 'var' && base[1] === 'e' && !is('(')) return ['^', base, chain()];
+    return ['^', base, unary()];
+  }
+  function chain() {              // a tight product with no spaces: 2x, -3t, x^2  (after e^ and bracket-less functions)
+    let neg = false;
+    if (is('-', '+')) neg = T[p++].t === '-';
+    if (!is('num', 'name')) throw Error('Use brackets here, e.g. sin(2x) or e^(2x).');
+    let n = power();
+    while (is('num', 'name') && !T[p].sp) n = ['*', n, power()];
+    return neg ? ['neg', n] : n;
+  }
+  function postfix() { let n = primary(); while (is('!')) { p++; n = ['!', n]; } return n; }
+  function primary() {
+    const k = T[p];
+    if (!k) throw Error('The answer looks unfinished.');
+    if (k.t === 'num') { p++; return ['num', k.v]; }
+    if (k.t === 'name') {
+      p++;
+      if (!(V.includes(k.v) || k.v in CONST)) throw Error(`"${k.v}" doesn't belong in this answer. ${V.length ? 'Use ' + V.join(', ') + '.' : 'The answer is a number.'}`);
+      return ['var', k.v];
+    }
+    if (k.t === '(') { p++; const n = expr(); expect(')'); return n; }
+    if (k.t === '|') { p++; const n = expr(); expect('|'); return ['fn', 'abs', [n]]; }
+    if (k.t === 'fn') {
+      p++; let pw = null, args;
+      if (is('^')) { p++; pw = unary(); }                        // sin^2(x)
+      if (is('(')) { p++; args = [expr()]; while (is(',')) { p++; args.push(expr()); } expect(')'); }
+      else args = [chain()];                                     // sin x, sin 2x, ln x^2
+      return pw ? ['^', ['fn', k.v, args], pw] : ['fn', k.v, args];
+    }
+    throw Error(k.t === ')' ? 'There is an extra ")".' : `Something is missing before "${k.t}".`);
+  }
+  function parse(src, vars = []) {
+    T = tokenize(src, vars); p = 0; V = vars;
+    if (!T.length) throw Error('Type an answer first.');
+    const n = expr();
+    if (p < T.length) throw Error(T[p].t === ')' ? 'There is an extra ")".' : `I got lost near "${T[p].v ?? T[p].t}".`);
+    return n;
+  }
+  function ev(n, s) {
+    const [op, a, b] = n;
+    switch (op) {
+      case 'num': return a;
+      case 'var': return a in s ? s[a] : CONST[a];
+      case 'neg': return -ev(a, s);
+      case '+': return ev(a, s) + ev(b, s);
+      case '-': return ev(a, s) - ev(b, s);
+      case '*': return ev(a, s) * ev(b, s);
+      case '/': return ev(a, s) / ev(b, s);
+      case '^': return Math.pow(ev(a, s), ev(b, s));
+      case '!': return fact(ev(a, s));
+      case 'fn': return FN[a](...b.map(x => ev(x, s)));
+    }
+  }
+  function tex(n) {               // shows students how their input was read
+    const [op, a, b] = n, sum = m => m[0] === '+' || m[0] === '-', w = m => '\\left(' + tex(m) + '\\right)';
+    switch (op) {
+      case 'num': return String(+a.toPrecision(10));
+      case 'var': return a === 'pi' || GREEK.includes(a) ? '\\' + a + ' ' : a;
+      case 'neg': return '-' + (sum(a) ? w(a) : tex(a));
+      case '+': return tex(a) + '+' + tex(b);
+      case '-': return tex(a) + '-' + (sum(b) ? w(b) : tex(b));
+      case '*': { const tb = sum(b) || b[0] === 'neg' ? w(b) : tex(b); return (sum(a) ? w(a) : tex(a)) + (/^[\d.]|^\\frac/.test(tb) ? '\\cdot ' : ' ') + tb; }
+      case '/': return '\\frac{' + tex(a) + '}{' + tex(b) + '}';
+      case '^': return (a[0] === 'var' || a[0] === 'fn' || (a[0] === 'num' && a[1] >= 0) ? tex(a) : w(a)) + '^{' + tex(b) + '}';
+      case '!': return (a[0] === 'num' || a[0] === 'var' ? tex(a) : w(a)) + '!';
+      case 'fn': return a === 'sqrt' ? '\\sqrt{' + tex(b[0]) + '}' : a === 'abs' ? '\\left|' + tex(b[0]) + '\\right|'
+        : (TEXFN.includes(a) ? '\\' + a : '\\operatorname{' + a + '}') + '\\left(' + b.map(tex).join(', ') + '\\right)';
+    }
+  }
+  const value = src => { const v = ev(parse(src, []), {}); if (!isFinite(v)) throw Error("That doesn't give a finite number."); return v; };
+  const close = (s, a, P) => Math.abs(s - a) <= (P.dp != null ? 0.5 * 10 ** -P.dp + 1e-12
+    : (P.abs ?? 1e-9) + (P.rel ?? 0.01) * Math.abs(a) * (1 + 1e-9));
+  function sameExpr(stu, ans, P) {   // equal at many random points (or equal up to a constant, for antiderivatives)
+    const [lo, hi] = P.domain || [-2, 2], A = parse(ans, P.vars), S = parse(stu, P.vars), d = [];
+    let seed = 20261128; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let k = 0; k < 80 && d.length < 12; k++) {
+      const sc = {}; P.vars.forEach(v => sc[v] = lo + (hi - lo) * rnd());
+      const a = ev(A, sc), s = ev(S, sc);
+      if (!isFinite(a)) continue;                     // outside the answer's domain: skip this point
+      if (!isFinite(s)) return false;
+      d.push(s - a);
+      if (!P.constant && Math.abs(s - a) > (P.abs ?? 1e-9) + (P.rel ?? 1e-6) * Math.max(1, Math.abs(a))) return false;
+    }
+    if (d.length < 4) throw Error('Checker setup problem: widen data-domain for this question.');
+    return !P.constant || d.every(x => Math.abs(x - d[0]) <= 1e-6 * Math.max(1, Math.abs(d[0])));
+  }
+  function splitTop(s) {             // split on commas/semicolons that are not inside brackets
+    const out = []; let depth = 0, cur = '';
+    for (const c of s) { if ('([{'.includes(c)) depth++; if (')]}'.includes(c)) depth--; if (!depth && ',;'.includes(c)) { out.push(cur); cur = ''; } else cur += c; }
+    out.push(cur); return out.map(x => x.trim()).filter(Boolean);
+  }
+  const list = x => Array.isArray(x) ? x : splitTop(String(x).trim().replace(/^[([{]([^()[\]{}]*)[)\]}]$/, '$1'));
+  function parallel(S, A, P) {        // eigenvectors etc.: any non-zero multiple counts
+    const ns = Math.hypot(...S), na = Math.hypot(...A);
+    if (!(ns > 1e-12)) return false;
+    return 1 - Math.abs(S.reduce((t, x, i) => t + x * A[i], 0) / (ns * na)) <= (P.angle ?? 5e-4);
+  }
+  const letters = x => String(x).toLowerCase().replace(/[^a-z]/g, '').split('').sort().join('');
+
+  /* check(type, input, P) -> {ok:true} | {ok:false, msg?} | {ok:false, error} (error = unreadable input, not counted)
+     P: answer, vars [x], domain [lo,hi], dp | rel | abs, scale (vector up to a multiple), constant (up to +C) */
+  function check(type, input, P = {}) {
+    P = { vars: ['x'], ...P };
+    try {
+      switch (type) {
+        case 'number': return { ok: close(value(input), value(P.answer), P) };
+        case 'expr': {
+          let s = String(input).replace(/^[^=]*=/, '');           // "y = ..." -> "..."
+          if (P.constant) s = s.replace(/\+\s*c\s*$/i, '');       // ignore a trailing "+ C"
+          return { ok: sameExpr(s, P.answer, P) };
+        }
+        case 'set': case 'list': case 'vector': case 'matrix': {
+          const S = list(input).map(value), A = list(P.answer).map(value);
+          if (S.length !== A.length) return { ok: false, msg: `The answer has ${A.length} values. You gave ${S.length}.` };
+          if (type === 'vector' && P.scale) return { ok: parallel(S, A, P) };
+          const ord = type !== 'set', s2 = ord ? S : [...S].sort((x, y) => x - y), a2 = ord ? A : [...A].sort((x, y) => x - y);
+          return { ok: s2.every((x, i) => close(x, a2[i], P)) };
+        }
+        case 'mcq': case 'multi': return { ok: letters(input) === letters(P.answer) };
+        default: return { ok: false, error: 'Unknown question type: ' + type };
+      }
+    } catch (e) { return { ok: false, error: e.message }; }
+  }
+  function preview(src, vars = ['x']) { const s = String(src).replace(/^[^=]*=/, ''); return tex(parse(s, vars)); }
+  return { check, preview, parse, value, evaluate: ev, tex };
+})();
+/* ===== Lesson engine: session tabs, step reveal, problems (hints, checker, solutions), teacher view, timers, demos ===== */
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const typeset = node => (window.MathJax && MathJax.typesetPromise ? MathJax.typesetPromise([node]).catch(() => {}) : Promise.resolve());
+const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* Plot: HiDPI canvas helper for demos. Call P.clear() then draw; P.watch(draw) redraws on resize. */
+function Plot(canvas, view) {
+  const ctx = canvas.getContext('2d'), v = view, font = () => css('--font-body') || 'sans-serif';
+  const nice = r => { const m = 10 ** Math.floor(Math.log10(r)), f = r / m; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * m; };
+  const fmt = x => String(+x.toFixed(8));
+  const P = {
+    ctx, view: v, w: 0, h: 0,
+    X: x => (x - v.xmin) / (v.xmax - v.xmin) * P.w, Y: y => P.h - (y - v.ymin) / (v.ymax - v.ymin) * P.h,
+    toX: px => v.xmin + px / P.w * (v.xmax - v.xmin), toY: py => v.ymin + (P.h - py) / P.h * (v.ymax - v.ymin),
+    clear() {
+      const r = canvas.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+      P.w = r.width; P.h = r.height; canvas.width = Math.round(r.width * d); canvas.height = Math.round(r.height * d);
+      ctx.setTransform(d, 0, 0, d, 0, 0); ctx.lineCap = ctx.lineJoin = 'round'; return P;
+    },
+    axes({ x = 'x', y = 'y', grid = true } = {}) {
+      const sx = nice((v.xmax - v.xmin) / 8), sy = nice((v.ymax - v.ymin) / 6);
+      const x0 = P.X(Math.min(Math.max(0, v.xmin), v.xmax)), y0 = P.Y(Math.min(Math.max(0, v.ymin), v.ymax));
+      ctx.lineWidth = 1; ctx.font = `12px ${font()}`; ctx.fillStyle = css('--muted');
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      for (let k = Math.ceil(v.xmin / sx); k * sx <= v.xmax + 1e-9; k++) {
+        const px = P.X(k * sx);
+        if (grid) { ctx.strokeStyle = css('--grid'); ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, P.h); ctx.stroke(); }
+        if (k && px > 14 && px < P.w - 26) ctx.fillText(fmt(k * sx), px, Math.min(y0 + 5, P.h - 16));
+      }
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      for (let k = Math.ceil(v.ymin / sy); k * sy <= v.ymax + 1e-9; k++) {
+        const py = P.Y(k * sy);
+        if (grid) { ctx.strokeStyle = css('--grid'); ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(P.w, py); ctx.stroke(); }
+        if (k && py > 24 && py < P.h - 12) ctx.fillText(fmt(k * sy), Math.max(x0 - 6, 30), py);
+      }
+      ctx.strokeStyle = css('--ink-soft'); ctx.lineWidth = 1.5; ctx.beginPath();
+      ctx.moveTo(0, y0); ctx.lineTo(P.w, y0); ctx.moveTo(x0, 0); ctx.lineTo(x0, P.h); ctx.stroke();
+      ctx.fillStyle = css('--ink'); ctx.font = `italic 15px ${font()}`;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText(x, P.w - 6, y0 - 4);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(y, x0 + 8, 6);
+      return P;
+    },
+    fn(f, color = css('--accent'), width = 2.5) {         // graph of y = f(x)
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); let pen = false, last = 0;
+      for (let px = 0; px <= P.w; px++) {
+        const y = f(P.toX(px));
+        if (!isFinite(y)) { pen = false; continue; }
+        const py = Math.max(-1e4, Math.min(1e4, P.Y(y)));
+        pen && Math.abs(py - last) < P.h ? ctx.lineTo(px, py) : ctx.moveTo(px, py);   // break at asymptotes
+        pen = true; last = py;
+      }
+      ctx.stroke(); return P;
+    },
+    path(pts, color = css('--accent'), width = 2.5) {      // polyline through [[x,y],...]
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
+      pts.forEach(([x, y], i) => i ? ctx.lineTo(P.X(x), P.Y(y)) : ctx.moveTo(P.X(x), P.Y(y))); ctx.stroke(); return P;
+    },
+    seg(x1, y1, x2, y2, color = css('--ink'), width = 2, dash = []) {
+      ctx.setLineDash(dash); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
+      ctx.moveTo(P.X(x1), P.Y(y1)); ctx.lineTo(P.X(x2), P.Y(y2)); ctx.stroke(); ctx.setLineDash([]); return P;
+    },
+    arrow(x1, y1, x2, y2, color = css('--accent'), width = 3) {
+      P.seg(x1, y1, x2, y2, color, width);
+      const a = Math.atan2(P.Y(y2) - P.Y(y1), P.X(x2) - P.X(x1)), hx = P.X(x2), hy = P.Y(y2), s = 8 + width * 1.5;
+      ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(hx, hy);
+      ctx.lineTo(hx - s * Math.cos(a - 0.4), hy - s * Math.sin(a - 0.4)); ctx.lineTo(hx - s * Math.cos(a + 0.4), hy - s * Math.sin(a + 0.4));
+      ctx.closePath(); ctx.fill(); return P;
+    },
+    dot(x, y, color = css('--accent'), r = 5) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(P.X(x), P.Y(y), r, 0, 7); ctx.fill(); return P; },
+    label(text, x, y, color = css('--ink'), align = 'left', size = 14) {
+      ctx.fillStyle = color; ctx.font = `600 ${size}px ${font()}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+      ctx.fillText(text, P.X(x), P.Y(y)); return P;
+    },
+    watch(draw) { new ResizeObserver(() => draw()).observe(canvas); return P; },
+  };
+  return P;
+}
+
+/* addSlider(container, {label, min, max, step, value, unit, oninput}) -> {value, el} */
+let sliderCount = 0;
+function addSlider(parent, { label, min, max, step = 0.1, value, unit = '', oninput }) {
+  const id = 'slider-' + (++sliderCount), dec = (String(step).split('.')[1] || '').length;
+  const w = el('div', 'slider', `<label for="${id}">${label}</label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${value}"><output for="${id}"></output>`);
+  const inp = w.querySelector('input'), out = w.querySelector('output');
+  const show = () => { out.textContent = (+inp.value).toFixed(dec) + unit; };
+  inp.addEventListener('input', () => { show(); oninput && oninput(+inp.value); });
+  show(); parent.append(w);
+  return { get value() { return +inp.value; }, set value(x) { inp.value = x; show(); }, el: inp };
+}
+
+const Lesson = (() => {
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const KEY = 'lesson:' + document.title;
+  let state = {}; try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+  const starText = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+  let sessions = [], tbar;
+
+  function params(p) {
+    const d = p.dataset, num = k => (d[k] != null ? +d[k] : undefined);
+    return { answer: d.answer, vars: (d.vars || 'x').split(',').map(s => s.trim()), domain: d.domain ? d.domain.split(',').map(Number) : undefined,
+      dp: num('dp'), rel: num('rel'), abs: num('abs'), scale: 'scale' in d, constant: 'constant' in d };
+  }
+
+  function initSteps(ol) {                      // worked example: reveal one step at a time
+    const items = [...ol.children]; let shown = 1;
+    const bar = el('div', 'step-bar'), next = el('button', 'btn'), all = el('button', 'btn quiet', 'Show all steps');
+    const upd = () => {
+      items.forEach((li, i) => { li.hidden = i >= shown; });
+      next.disabled = all.disabled = shown >= items.length;
+      next.textContent = shown >= items.length ? 'All steps shown' : `Next step (${shown + 1} of ${items.length})`;
+    };
+    next.onclick = () => { shown++; upd(); }; all.onclick = () => { shown = items.length; upd(); };
+    if (items.length > 1) { bar.append(next, all); ol.after(bar); upd(); }
+  }
+
+  function buildInput(area, type, p, id, P) {    // returns a read() function
+    const label = p.dataset.label ? `<span class="in-label">${p.dataset.label}</span>` : '';
+    if (type === 'mcq' || type === 'multi') {
+      const ol = p.querySelector(':scope > .options'), kind = type === 'mcq' ? 'radio' : 'checkbox';
+      [...ol.children].forEach((li, i) => {
+        const L = String.fromCharCode(97 + i), lab = el('label', '', `<input type="${kind}" name="${id}" value="${L}"> <span><b>${L.toUpperCase()}.</b> ${li.innerHTML}</span>`);
+        li.replaceWith(lab);
+      });
+      area.append(ol);
+      return () => $$('input:checked', ol).map(x => x.value).join(',');
+    }
+    if (type === 'vector' || type === 'matrix') {
+      const [r, c] = type === 'vector' ? [+p.dataset.size || 2, 1] : (p.dataset.size || '2x2').split('x').map(Number);
+      const g = el('div', 'mat'); g.style.gridTemplateColumns = `repeat(${c}, auto)`;
+      for (let k = 0; k < r * c; k++) g.append(el('input', '', null));
+      $$('input', g).forEach((x, k) => { x.type = 'text'; x.id = `${id}-${k}`; x.setAttribute('aria-label', `entry ${k + 1}`); x.autocomplete = 'off'; });
+      area.innerHTML = label; area.append(g);
+      return () => $$('input', g).map(x => x.value.trim());
+    }
+    if (type === 'self') {
+      area.innerHTML = `<textarea id="${id}-work" rows="3" placeholder="Write your answer or working here (optional)"></textarea>`;
+      return () => 'self';
+    }
+    const ph = { number: 'e.g. 2.5, 3/4, sqrt(2), pi/6', expr: 'e.g. 3x^2 + e^(-2x)', set: 'e.g. 2, -3', list: 'e.g. 1, 4, 9' }[type] || '';
+    area.innerHTML = `${label}<input type="text" id="${id}-in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${p.dataset.placeholder || ph}">` +
+      (type === 'expr' ? '<div class="preview" aria-live="polite"></div>' : '');
+    const inp = area.querySelector('input'), pv = area.querySelector('.preview');
+    if (pv) {                                    // live "we read this as ..." preview
+      let tmr; inp.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(() => {
+        try { pv.innerHTML = inp.value.trim() ? `We read this as \\(${MathCheck.preview(inp.value, P.vars)}\\)` : ''; typeset(pv); } catch (e) { pv.textContent = ''; }
+      }, 350); });
+    }
+    return () => inp.value.trim();
+  }
+
+  function initProblem(p, s, i, j) {
+    const d = p.dataset, type = d.type || 'number', id = p.id || (p.id = `p${i + 1}-${j + 1}`), P = params(p);
+    const q = p.querySelector(':scope > .q'), hints = $$(':scope > .hint', p), sol = p.querySelector(':scope > .solution');
+    const wrongs = $$(':scope > .wrong', p);
+    const head = el('div', 'p-head', `<span class="p-num">Problem ${i + 1}.${j + 1}</span>${d.level ? `<span class="level">${d.level}</span>` : ''}<span class="p-stars"></span>`);
+    p.prepend(head);
+    const area = el('div', 'p-area'), bar = el('div', 'p-bar'), fb = el('div', 'feedback');
+    fb.setAttribute('role', 'status');
+    const read = buildInput(area, type, p, id, P);
+    const bCheck = el('button', 'btn primary', type === 'self' ? 'Show model answer' : 'Check');
+    const bHint = el('button', 'btn'), bSol = el('button', 'btn quiet', 'Show solution');
+    let used = 0, tries = 0;
+    const st = state[id] || {};
+    const say = (kind, html) => { fb.className = 'feedback ' + kind; fb.innerHTML = html; typeset(fb); };
+    const paintStars = () => { head.querySelector('.p-stars').textContent = st.done ? starText(st.stars || 0) : ''; refreshStars(s); };
+    const hintLabel = () => { bHint.textContent = used < hints.length ? `Hint ${used + 1} of ${hints.length}` : 'No more hints'; bHint.disabled = used >= hints.length; };
+    const showSol = () => { if (sol) { sol.classList.add('shown'); typeset(sol); } bSol.hidden = true; };
+    const finish = stars => { if (!st.done) { st.done = true; st.stars = stars; state[id] = st; save(); } paintStars(); };
+
+    bHint.onclick = () => { const hnt = hints[used++]; hnt.classList.add('shown'); typeset(hnt); hintLabel(); if (used >= hints.length) bSol.hidden = false; };
+    bSol.onclick = () => { showSol(); if (!st.done) { finish(0); say('warn', 'Solution shown. Try the next problem on your own first, then compare.'); } };
+    bCheck.onclick = () => {
+      if (type === 'self') {
+        showSol(); bCheck.hidden = true;
+        const yes = el('button', 'btn primary', 'I got it'), no = el('button', 'btn', 'Not yet');
+        yes.onclick = () => { finish(Math.max(1, 3 - used)); say('good', 'Nice. Marked as solved.'); yes.remove(); no.remove(); };
+        no.onclick = () => { finish(0); say('warn', 'No problem. Read the solution once more, then retry it tomorrow without looking.'); yes.remove(); no.remove(); };
+        bar.prepend(yes, no); return;
+      }
+      const val = read();
+      if (Array.isArray(val) ? val.some(x => !x) : !val) return say('warn', type === 'mcq' || type === 'multi' ? 'Pick an option first.' : 'Fill in your answer first.');
+      const r = MathCheck.check(type, val, P);
+      if (r.error) return say('warn', r.error);
+      tries++;
+      if (r.ok) {
+        const stars = Math.max(1, 3 - used);
+        say('good', st.done ? 'Correct.' : `Correct! ${starText(stars)}${used ? '' : ' Solved without hints.'}`);
+        finish(stars); showSol(); return;
+      }
+      const w = wrongs.find(x => MathCheck.check(type, val, { ...P, answer: x.dataset.answer }).ok);
+      say('bad', w ? w.innerHTML : r.msg || (tries === 1 ? 'Not quite. Recheck your working' + (used < hints.length ? ', or open a hint.' : '.')
+        : used < hints.length ? 'Still not matching. Open the next hint.' : 'Still not matching. Compare your method with the solution.'));
+      if (sol) bSol.hidden = false;
+    };
+    bar.append(bCheck);
+    if (hints.length && type !== 'self') { bar.append(bHint); hintLabel(); }
+    if (sol && type !== 'self') { bar.append(bSol); bSol.hidden = true; }
+    (q || head).after(area, bar, fb);
+    if (st.done) { say('good', `Solved earlier ${starText(st.stars || 0)}`); paintStars(); }
+    p._check = () => MathCheck.check(type, P.answer, P);                         // used by selfTest
+    p._wrongs = () => wrongs.map(x => ({ answer: x.dataset.answer, r: MathCheck.check(type, x.dataset.answer, P) }));
+    if (area.querySelector('input')) area.querySelector('input').addEventListener('keydown', e => { if (e.key === 'Enter') bCheck.click(); });
+  }
+
+  function refreshStars(s) {
+    const ps = $$('.problem', s); if (!ps.length || !s._pill) return;
+    const got = ps.reduce((t, p) => t + ((state[p.id] || {}).stars || 0), 0);
+    s._pill.querySelector('.pill-stars').textContent = `★ ${got}/${ps.length * 3}`;
+    const tally = s.querySelector('.tally'); if (tally) tally.textContent = `${got} of ${ps.length * 3} stars`;
+  }
+
+  function initTimer(box) {                     // activity timer: <div class="activity" data-minutes="8">
+    const mins = +box.dataset.minutes; if (!mins) return;
+    const t = el('div', 'timer-row'), b = el('button', 'btn', `Start ${mins}-minute timer`), out = el('span', 'timer', '');
+    let end = 0, iv;
+    const tick = () => { const left = Math.max(0, end - Date.now()), m = Math.floor(left / 60000), sec = Math.floor(left % 60000 / 1000);
+      out.textContent = `${m}:${String(sec).padStart(2, '0')}`; if (!left) { clearInterval(iv); out.classList.add('done'); b.textContent = 'Restart timer'; } };
+    b.onclick = () => { clearInterval(iv); out.classList.remove('done'); end = Date.now() + mins * 60000; tick(); iv = setInterval(tick, 250); b.textContent = 'Restart timer'; };
+    t.append(b, out); box.append(t);
+  }
+
+  function initDemo(box) {
+    if (box._init) return; box._init = true;
+    const f = (window.DEMOS || {})[box.dataset.demo];
+    try { if (!f) throw Error('no demo named "' + box.dataset.demo + '"'); f(box); typeset(box); }
+    catch (e) { box.prepend(el('p', 'feedback warn', 'This demo could not start: ' + e.message)); console.error(e); }
+  }
+
+  function show(s, scroll) {
+    sessions.forEach(x => { x.classList.toggle('active', x === s); x._pill && x._pill.classList.toggle('active', x === s); });
+    $$('.demo[data-demo]', s).forEach(initDemo);   // canvases need a visible size, so demos start when shown
+    if (scroll) window.scrollTo(0, 0);
+  }
+  function route(scroll) {
+    const h = location.hash.slice(1);
+    if (h === 'teacher') setTeacher(true);
+    show(sessions.find(x => x.id === h) || sessions.find(x => x.classList.contains('active')) || sessions[0], scroll);
+  }
+
+  function selfTest() {                         // every official answer must pass; every listed wrong answer must fail
+    const rows = [];
+    $$('.problem').forEach(p => {
+      if (!p._check || (p.dataset.type || 'number') === 'self') return;
+      const r = p._check(); rows.push({ problem: p.id, ok: r.ok === true, note: r.error || (r.ok ? '' : 'official answer rejected') });
+      p._wrongs().forEach(w => rows.push({ problem: p.id + ' wrong ' + w.answer, ok: w.r.ok === false && !w.r.error, note: w.r.error || (w.r.ok ? 'wrong answer accepted' : '') }));
+    });
+    const bad = rows.filter(r => !r.ok);
+    console.log(`SELFTEST ${rows.length - bad.length}/${rows.length} OK`, bad.length ? JSON.stringify(bad) : '');
+    return { total: rows.length, failed: bad };
+  }
+
+  function teacherNotesText() {
+    return sessions.map((s, i) => [`SESSION ${i + 1}: ${s.dataset.title || ''}`,
+      ...$$('.teacher', s).map(t => t.innerText.trim()),
+      ...$$('.problem', s).map(p => `Problem ${p.querySelector('.p-num') ? p.querySelector('.p-num').textContent.replace('Problem ', '') : ''} answer: ${p.dataset.answer || '(see solution)'}`)].join('\n\n')).join('\n\n------\n\n');
+  }
+  function setTeacher(on) {
+    document.body.classList.toggle('teacher-on', on);
+    if (!tbar) {
+      tbar = el('div', 'teacher-bar', '<b>Teacher view</b>');
+      const btn = (txt, fn) => { const b = el('button', 'btn', txt); b.onclick = fn; tbar.append(b); return b; };
+      const msg = el('span', 'tb-msg');
+      btn('Run self-check', () => { const r = selfTest(); msg.textContent = r.failed.length ? `${r.failed.length} problem(s) need fixing: ${r.failed.map(f => f.problem).join(', ')}` : `All ${r.total} answer checks pass.`; });
+      btn('Copy teacher notes', async () => { try { await navigator.clipboard.writeText(teacherNotesText()); msg.textContent = 'Copied. Paste into Word or Docs to print.'; } catch (e) { msg.textContent = 'Copy was blocked here. Select the notes and copy by hand.'; } });
+      btn('Print', () => { try { window.print(); } catch (e) {} });
+      btn('Exit', () => setTeacher(false));
+      tbar.append(msg); document.body.append(tbar);
+    }
+    tbar.hidden = !on;
+  }
+
+  function init() {
+    sessions = $$('.session');
+    sessions.forEach((s, i) => { s.id = s.id || 'session-' + (i + 1); });
+    const nav = document.getElementById('session-nav');
+    sessions.forEach((s, i) => {
+      const title = s.dataset.title || (s.querySelector('h2') || {}).textContent || 'Session ' + (i + 1);
+      s._pill = el('a', 'pill', `<b>${i + 1}</b> ${title} <span class="pill-stars"></span>`); s._pill.href = '#' + s.id;
+      if (nav) nav.append(s._pill);
+      $$('ol.steps', s).forEach(initSteps);
+      $$('.problem', s).forEach((p, j) => initProblem(p, s, i, j));
+      $$('.activity[data-minutes]', s).forEach(initTimer);
+      const foot = el('div', 'session-foot'), prev = sessions[i - 1], next = sessions[i + 1];
+      if (prev) { const a = el('a', 'btn quiet', '← ' + (prev.dataset.title || 'Previous')); a.href = '#' + prev.id; foot.append(a); }
+      if (next) { const a = el('a', 'btn', 'Next: ' + (next.dataset.title || 'next session') + ' →'); a.href = '#' + next.id; foot.append(a); }
+      s.append(foot); refreshStars(s);
+    });
+    addEventListener('hashchange', () => route(true));
+    addEventListener('keydown', e => { if (e.shiftKey && e.key === 'T' && !/INPUT|TEXTAREA/.test(e.target.tagName)) setTeacher(!document.body.classList.contains('teacher-on')); });
+    route(false);
+  }
+  return { init, selfTest, setTeacher };
+})();
+Lesson.init();
+// Course dashboard link: report which tool is open and follow the dashboard's light/dark switch. Opened on its own, it does nothing.
+{
+  const framed = window.parent !== window;
+  const sessions = [...document.querySelectorAll('.session')];
+  const report = () => {
+    if (!framed) return;
+    const s = document.querySelector('.session.active');
+    try { window.parent.postMessage({ type: 'lesson-view', session: { index: sessions.indexOf(s) + 1, title: s ? s.dataset.title : '' } }, '*'); } catch (e) {}
+  };
+  const repaint = () => document.querySelectorAll('.demo canvas').forEach(c => {
+    const w = c.style.width; c.style.width = Math.max(1, c.clientWidth - 1) + 'px';
+    requestAnimationFrame(() => requestAnimationFrame(() => { c.style.width = w; }));
+  });
+  window.addEventListener('message', e => {
+    if (!framed || e.source !== window.parent || !e.data || e.data.type !== 'set-theme') return;
+    const t = e.data.theme === 'light' ? 'light' : 'dark';
+    if (document.documentElement.dataset.theme !== t) { document.documentElement.dataset.theme = t; repaint(); }
+  });
+  window.addEventListener('hashchange', () => setTimeout(report, 0));
+  report();
+}
+</script>
+</body>
+</html>
